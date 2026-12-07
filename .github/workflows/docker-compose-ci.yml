@@ -1,0 +1,39 @@
+name: Docker Compose CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  three-tier-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yml
+        run: docker compose config -q
+
+      - name: Build and start all tiers
+        run: docker compose up -d --build --wait --wait-timeout 180
+
+      - name: Show running containers
+        run: docker compose ps
+
+      - name: Run smoke tests
+        run: ./scripts/smoke-test.sh
+
+      - name: Data survives a restart (named volume)
+        run: |
+          docker compose restart database backend
+          docker compose up -d --wait --wait-timeout 120
+          curl -fsS http://localhost:8080/api/accounts/LTF-1000-0006 | grep -q "Test Student"
+
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

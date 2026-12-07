@@ -1,0 +1,101 @@
+# LionTech Finance Corp: three-tier application with Docker Compose
+#
+#   Browser ──► frontend (Nginx :80) ──► backend (Node.js API :5000) ──► database (PostgreSQL :5432)
+#
+# Start:  docker compose up -d --build
+# Stop:   docker compose down        (add -v to also delete the database volume)
+
+name: liontech-finance
+
+services:
+  # ── Tier 3: data ──────────────────────────────────────────────
+  database:
+    image: postgres:16-alpine
+    container_name: liontech-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-liontech}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-liontech_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-liontech_finance}
+    volumes:
+      - db-data:/var/lib/postgresql/data              # named volume: data survives restarts
+      - ./database/init:/docker-entrypoint-initdb.d:ro  # schema + sample data, run on first start
+    networks:
+      - backend-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  # ── Tier 2: application ───────────────────────────────────────
+  backend:
+    build: ./backend
+    image: liontech-finance-api:1.0
+    container_name: liontech-api
+    restart: unless-stopped
+    environment:
+      PORT: 5000
+      DB_HOST: database          # the service name doubles as the hostname
+      DB_PORT: 5432
+      DB_USER: ${POSTGRES_USER:-liontech}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-liontech_secret}
+      DB_NAME: ${POSTGRES_DB:-liontech_finance}
+    depends_on:
+      database:
+        condition: service_healthy   # wait until PostgreSQL accepts connections
+    networks:
+      - frontend-net
+      - backend-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    # No "ports:" here: the API is only reachable through Nginx.
+
+  # ── Tier 1: presentation ──────────────────────────────────────
+  frontend:
+    build: ./frontend
+    image: liontech-finance-web:1.0
+    container_name: liontech-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"       # http://localhost:8080
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - frontend-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ── Tool: browse the database in a web page ───────────────────
+  adminer:
+    image: adminer:4
+    container_name: liontech-adminer
+    restart: unless-stopped
+    environment:
+      ADMINER_DEFAULT_SERVER: database
+      ADMINER_DESIGN: dracula
+    ports:
+      - "${ADMINER_PORT:-8081}:8080"   # http://localhost:8081
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - frontend-net   # so its port can be published
+      - backend-net    # so it can reach the database
+
+networks:
+  frontend-net:        # browser-facing: frontend, backend, adminer
+  backend-net:         # private: only the backend and adminer can reach the database
+    internal: true
+
+volumes:
+  db-data:

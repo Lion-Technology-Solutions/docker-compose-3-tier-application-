@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LionTech Finance Corp</title>
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img class="logo" src="img/liontech-logo.svg" alt="LionTech" width="96" height="52">
+      <div class="brand-name"><strong>Finance Corp</strong><small>Online banking · three-tier demo</small></div>
+    </div>
+    <ul class="tiers" aria-label="Application tiers">
+      <li id="tier-web" class="up"><span></span>Frontend · Nginx</li>
+      <li id="tier-api"><span></span>Backend · Node.js API</li>
+      <li id="tier-db"><span></span>Database · PostgreSQL</li>
+    </ul>
+  </header>
+
+  <main>
+    <p id="banner" class="banner" role="status" hidden></p>
+
+    <section class="cards" aria-label="Summary">
+      <article><h2>Total deposits</h2><p id="sum-deposits">–</p></article>
+      <article><h2>Accounts</h2><p id="sum-accounts">–</p></article>
+      <article><h2>Customers</h2><p id="sum-customers">–</p></article>
+      <article><h2>Transactions today</h2><p id="sum-today">–</p></article>
+    </section>
+
+    <div class="layout">
+      <section class="panel">
+        <div class="panel-head"><h2>Accounts</h2><button type="button" id="refresh" class="ghost">Refresh</button></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Account</th><th>Customer</th><th>Type</th><th class="num">Balance</th></tr></thead>
+            <tbody id="accounts"><tr><td colspan="4">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <div id="detail" class="detail" hidden>
+          <h3 id="detail-title"></h3>
+          <ul id="history" class="history"></ul>
+        </div>
+      </section>
+
+      <aside class="side">
+        <form class="panel" id="transfer-form">
+          <h2>Transfer money</h2>
+          <label>From account<select name="from_account" class="account-select" required></select></label>
+          <label>To account<select name="to_account" class="account-select" required></select></label>
+          <label>Amount (USD)<input name="amount" inputmode="decimal" placeholder="250.00" required></label>
+          <label>Description<input name="description" placeholder="Rent for December"></label>
+          <button type="submit">Send transfer</button>
+        </form>
+
+        <form class="panel" id="cash-form">
+          <h2>Deposit or withdraw</h2>
+          <label>Account<select name="account" class="account-select" required></select></label>
+          <label>Amount (USD)<input name="amount" inputmode="decimal" placeholder="100.00" required></label>
+          <div class="row">
+            <button type="submit" name="action" value="deposit">Deposit</button>
+            <button type="submit" name="action" value="withdraw" class="secondary">Withdraw</button>
+          </div>
+        </form>
+
+        <form class="panel" id="open-form">
+          <h2>Open an account</h2>
+          <label>Full name<input name="full_name" required></label>
+          <label>Email<input name="email" type="email" required></label>
+          <label>Account type
+            <select name="account_type"><option value="checking">Checking</option><option value="savings">Savings</option><option value="business">Business</option></select>
+          </label>
+          <label>Opening deposit (USD)<input name="opening_deposit" inputmode="decimal" placeholder="500.00"></label>
+          <button type="submit">Open account</button>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <footer>LionTech Finance Corp · Served by Nginx · API container <span id="container">–</span> · LionTech Academy DevOps · Docker Compose project</footer>
+  <script src="app.js"></script>
+</body>
+</html>
