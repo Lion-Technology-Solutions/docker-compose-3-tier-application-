@@ -100,7 +100,7 @@ router.post('/accounts', wrap(async (req, res) => {
     );
     const created = await client.query(
       `INSERT INTO accounts (account_number, customer_id, account_type, balance)
-       VALUES ('PENDING-' || md5(random()::text), $1, $2, COALESCE($3::numeric, 0)) RETURNING id`,
+       VALUES ('TMP-' || LEFT(md5(random()::text), 12), $1, $2, COALESCE($3::numeric, 0)) RETURNING id`,
       [customer.rows[0].id, type, opening],
     );
     const id = created.rows[0].id;
